@@ -25,12 +25,6 @@ interface Agent {
     updated_at: string;
 }
 
-const truncateText = (text: string, maxLength: number = 80): string => {
-    if (!text) return "No description";
-    if (text.length <= maxLength) return text;
-    return text.substring(0, maxLength).trim() + "...";
-};
-
 export default function AgentsPage() {
     const [agents, setAgents] = useState<Agent[]>([]);
     const [loading, setLoading] = useState(false);
@@ -151,46 +145,47 @@ export default function AgentsPage() {
                     </div>
 
                     {/* Agents Table */}
-                    <div className="mt-5 px-6 pb-8">
+                    <div className="mt-5 px-4 sm:px-6 pb-8">
                         {agents.length === 0 ? (
                             <div className="text-center py-8 text-muted-foreground">No agents found.</div>
                         ) : (
-                            <div className="border rounded-lg">
+                            <div className="border rounded-lg overflow-hidden">
+                                <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
-                                            <TableHead>Name</TableHead>
-                                            <TableHead>Description</TableHead>
-                                            <TableHead>Status</TableHead>
-                                            <TableHead>Created</TableHead>
-                                            <TableHead>Updated</TableHead>
+                                            <TableHead className="min-w-[160px]">Name</TableHead>
+                                            <TableHead className="min-w-[200px] max-w-[340px]">Description</TableHead>
+                                            <TableHead className="min-w-[90px]">Status</TableHead>
+                                            <TableHead className="min-w-[100px] hidden sm:table-cell">Created</TableHead>
+                                            <TableHead className="min-w-[100px] hidden md:table-cell">Updated</TableHead>
                                             <TableHead className="w-12">Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {agents.map(agent => (
                                             <TableRow key={agent.id}>
-                                                <TableCell>
+                                                <TableCell className="min-w-[160px]">
                                                     <div>
-                                                        <div className="font-medium">{agent.display_name}</div>
-                                                        <div className="text-xs text-muted-foreground font-mono">{agent.name}</div>
+                                                        <div className="font-medium leading-snug">{agent.display_name}</div>
+                                                        <div className="text-xs text-muted-foreground font-mono mt-0.5">{agent.name}</div>
                                                     </div>
                                                 </TableCell>
-                                                <TableCell>
-                                                    <p className="text-sm max-w-sm" title={agent.description}>
-                                                        {truncateText(agent.description, 90)}
+                                                <TableCell className="max-w-[340px]">
+                                                    <p className="text-sm line-clamp-2 break-words" title={agent.description}>
+                                                        {agent.description || "No description"}
                                                     </p>
                                                 </TableCell>
                                                 <TableCell>
-                                                    <span className={`px-2 py-1 text-xs font-medium rounded-full ${agent.is_active ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"}`}>
+                                                    <span className={`px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap ${agent.is_active ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400"}`}>
                                                         {agent.is_active ? "Active" : "Inactive"}
                                                     </span>
                                                 </TableCell>
-                                                <TableCell>
-                                                    <span className="text-sm text-muted-foreground">{new Date(agent.created_at).toLocaleDateString()}</span>
+                                                <TableCell className="hidden sm:table-cell">
+                                                    <span className="text-sm text-muted-foreground whitespace-nowrap">{new Date(agent.created_at).toLocaleDateString()}</span>
                                                 </TableCell>
-                                                <TableCell>
-                                                    <span className="text-sm text-muted-foreground">{new Date(agent.updated_at).toLocaleDateString()}</span>
+                                                <TableCell className="hidden md:table-cell">
+                                                    <span className="text-sm text-muted-foreground whitespace-nowrap">{new Date(agent.updated_at).toLocaleDateString()}</span>
                                                 </TableCell>
                                                 <TableCell>
                                                     <DropdownMenu>
@@ -219,6 +214,7 @@ export default function AgentsPage() {
                                         ))}
                                     </TableBody>
                                 </Table>
+                                </div>
                             </div>
                         )}
                     </div>
