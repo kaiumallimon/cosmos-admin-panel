@@ -53,22 +53,28 @@ jobs:
           EXAM_ROUTINE_URL: ${{ secrets.EXAM_ROUTINE_URL }}
           NOTICE_SERVER_URL: ${{ secrets.NOTICE_SERVER_URL }}
 
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          password: ${{ secrets.SSH_PASSWORD }}
-          port: 21098
-          # OR use private key:
-          # key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            cd ~/combined_cosmos_client
-            git pull origin main
-            npm ci --omit=dev
-            npm run build
-            # Restart Passenger app
-            touch tmp/restart.txt
+      # Prepare deploy package locally (combine standalone + static + public)
+      - name: Prepare deployment package
+        run: |
+          # Copy static and public into standalone (required by Next.js standalone)
+          cp -r .next/static .next/standalone/.next/static
+          cp -r public .next/standalone/public
 
-      # Alternative: rsync built files instead of building on server
-      # Use this if server resources are limited
+          # Write .env file into standalone for runtime env vars
+          cat > .next/standalone/.env << 'EOF'
+          NODE_ENV=production
+          EOF
+
+      - name: Deploy via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: .next/standalone/
+          server-dir: combined_cosmos_client/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
