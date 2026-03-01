@@ -59,6 +59,7 @@ jobs:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           password: ${{ secrets.SSH_PASSWORD }}
+          port: 21098
           # OR use private key:
           # key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
