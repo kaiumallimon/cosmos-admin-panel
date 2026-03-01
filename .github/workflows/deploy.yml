@@ -1,0 +1,50 @@
+name: Deploy to Namecheap
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js
+        run: npm run build
+        env:
+          # Pass all required env vars from GitHub Secrets
+          NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          NEXTAUTH_URL: ${{ secrets.NEXTAUTH_URL }}
+          # Add all other env vars your app needs
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          # OR use private key:
+          # key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd ~/nextjs_app
+            git pull origin main
+            npm ci --omit=dev
+            npm run build
+            # Restart Passenger app
+            touch tmp/restart.txt
+
+      # Alternative: rsync built files instead of building on server
+      # Use this if server resources are limited
