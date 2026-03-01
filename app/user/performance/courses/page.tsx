@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/auth';
 import { FrostedHeader } from '@/components/custom/frosted-header';
@@ -125,19 +125,26 @@ export default function MyCoursesPage() {
   const [latestTrimester, setLatestTrimester] = useState<TrimesterOption | null>(null);
   const [viewTrimester, setViewTrimester] = useState<string>(profileTrimester);
   const [searchInput, setSearchInput] = useState('');
+  const [trimestersLoaded, setTrimestersLoaded] = useState(false);
+  // Monotonically increasing counter — only the latest fetch ID is "current".
+  // Any response from a stale/outdated request is silently discarded.
+  const enrollFetchId = useRef(0);
   const router = useRouter();
 
   // ─── Data fetching ──────────────────────────────────────────────────────────
 
   const fetchEnrolled = async (sem: string, silent = false) => {
-    if (!studentId) { setEnrolled([]); if (!silent) setLoading(false); return; }
+    if (!studentId || !sem) { setEnrolled([]); if (!silent) setLoading(false); return; }
+    const fetchId = ++enrollFetchId.current;
     if (!silent) setLoading(true);
     try {
-      const url = sem
-        ? `/api/performance/enrollments/${studentId}?trimester=${encodeURIComponent(sem)}`
-        : `/api/performance/enrollments/${studentId}`;
+      // Use the dedicated trimester-scoped endpoint so a missing trimester
+      // can never accidentally return ALL enrollments (avoiding the stale-data race).
+      const url = `/api/performance/enrollments/${studentId}/${encodeURIComponent(sem)}`;
       const res = await fetch(url);
       const data = await res.json();
+      // Discard stale responses — a newer request has already been dispatched.
+      if (fetchId !== enrollFetchId.current) return;
       const normalized: EnrolledCourse[] = Array.isArray(data)
         ? data.map((c: any) => ({
             id: c.enrollment_id ?? c.id ?? '',
@@ -154,8 +161,10 @@ export default function MyCoursesPage() {
         : [];
       setEnrolled(normalized);
     } catch {
+      if (fetchId !== enrollFetchId.current) return;
       if (!silent) setEnrolled([]);
     } finally {
+      if (fetchId !== enrollFetchId.current) return;
       if (!silent) setLoading(false);
     }
   };
@@ -170,7 +179,15 @@ export default function MyCoursesPage() {
   };
 
   useEffect(() => { fetchData(); }, [studentId]);
-  useEffect(() => { fetchEnrolled(viewTrimester); }, [viewTrimester, studentId]);
+  // Wait until trimesters are loaded so viewTrimester is stable before the
+  // first enrolled-courses request. This prevents the race where an initial
+  // fetch with an empty/stale trimester fires and is later overwritten by the
+  // post-trimester-load fetch with a different trimester value.
+  useEffect(() => {
+    if (!trimestersLoaded) return;
+    fetchEnrolled(viewTrimester);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewTrimester, studentId, trimestersLoaded]);
 
   useEffect(() => {
     const fetchTrimesters = async () => {
@@ -197,7 +214,11 @@ export default function MyCoursesPage() {
             return current; // already valid — no change, no re-fetch
           });
         }
-      } catch { /* silent */ }
+      } catch { /* silent */ } finally {
+        // Signal that trimesters (and viewTrimester) are now stable so the
+        // enrolled-courses effect can safely fire its first request.
+        setTrimestersLoaded(true);
+      }
     };
     fetchTrimesters();
   }, []);
