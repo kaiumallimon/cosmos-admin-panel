@@ -55,14 +55,69 @@ jobs:
 
       # Prepare deploy package locally (combine standalone + static + public)
       - name: Prepare deployment package
+        env:
+          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          NEXTAUTH_URL: ${{ secrets.NEXTAUTH_URL }}
+          NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
+          SERVER_BASE_URL: ${{ secrets.SERVER_BASE_URL }}
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
+          FROM_NAME: ${{ secrets.FROM_NAME }}
+          RESET_TOKEN_SECRET: ${{ secrets.RESET_TOKEN_SECRET }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DB: ${{ secrets.MONGODB_DB }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+          ACCESS_TOKEN_EXPIRY: ${{ secrets.ACCESS_TOKEN_EXPIRY }}
+          REFRESH_TOKEN_EXPIRY: ${{ secrets.REFRESH_TOKEN_EXPIRY }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          EXAM_ROUTINE_URL: ${{ secrets.EXAM_ROUTINE_URL }}
+          NOTICE_SERVER_URL: ${{ secrets.NOTICE_SERVER_URL }}
         run: |
           # Copy static and public into standalone (required by Next.js standalone)
           cp -r .next/static .next/standalone/.next/static
           cp -r public .next/standalone/public
 
-          # Write .env file into standalone for runtime env vars
-          cat > .next/standalone/.env << 'EOF'
+          # Write production .env file into standalone for runtime
+          cat > .next/standalone/.env << EOF
           NODE_ENV=production
+          NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
+          NEXTAUTH_URL=$NEXTAUTH_URL
+          NEXTAUTH_SECRET=$NEXTAUTH_SECRET
+          SERVER_BASE_URL=$SERVER_BASE_URL
+          PINECONE_API_KEY=$PINECONE_API_KEY
+          SMTP_HOST=$SMTP_HOST
+          SMTP_PORT=$SMTP_PORT
+          SMTP_SECURE=$SMTP_SECURE
+          SMTP_USER=$SMTP_USER
+          SMTP_PASS=$SMTP_PASS
+          FROM_EMAIL=$FROM_EMAIL
+          FROM_NAME=$FROM_NAME
+          RESET_TOKEN_SECRET=$RESET_TOKEN_SECRET
+          MONGODB_URI=$MONGODB_URI
+          MONGODB_DB=$MONGODB_DB
+          JWT_SECRET=$JWT_SECRET
+          JWT_REFRESH_SECRET=$JWT_REFRESH_SECRET
+          ACCESS_TOKEN_EXPIRY=$ACCESS_TOKEN_EXPIRY
+          REFRESH_TOKEN_EXPIRY=$REFRESH_TOKEN_EXPIRY
+          ADMIN_EMAIL=$ADMIN_EMAIL
+          ADMIN_PASSWORD=$ADMIN_PASSWORD
+          OPENAI_API_KEY=$OPENAI_API_KEY
+          NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+          NEXT_PUBLIC_SUPABASE_KEY=$NEXT_PUBLIC_SUPABASE_KEY
+          SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY
+          EXAM_ROUTINE_URL=$EXAM_ROUTINE_URL
+          NOTICE_SERVER_URL=$NOTICE_SERVER_URL
           EOF
 
       - name: Deploy via FTP
