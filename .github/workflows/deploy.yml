@@ -62,7 +62,7 @@ jobs:
           # OR use private key:
           # key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            cd ~/nextjs_app
+            cd ~/combined_cosmos_client
             git pull origin main
             npm ci --omit=dev
             npm run build
